@@ -175,6 +175,20 @@ def test_ale_curve(rf_model, classification_data):
     assert len(a.bin_edges) == len(a.ale)
 
 
+@pytest.mark.parametrize("counts", [[9], [3, 2, 2, 2]])
+def test_ale_preserves_local_effects_after_centering(counts):
+    from sklearn.linear_model import LinearRegression
+
+    X = pd.DataFrame({"x": np.arange(9, dtype=float)})
+    y = 2 * X["x"].to_numpy() + 3
+    model = LinearRegression().fit(X, y)
+    explainer = ModelExplainer(model, X, y, problem_type="regression", use_shap=False)
+    curve = explainer.ale("x", n_bins=len(counts))
+
+    np.testing.assert_allclose(np.diff(curve.ale), 2 * np.diff(curve.bin_edges))
+    assert np.average(curve.ale[1:], weights=counts) == pytest.approx(0.0)
+
+
 def test_explanation_quality(rf_model, classification_data):
     X, y = classification_data
     q = ModelExplainer(rf_model, X, y).explanation_quality(0)
