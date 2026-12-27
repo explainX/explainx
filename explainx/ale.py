@@ -57,15 +57,15 @@ def ale(
         local_effects[b] = float(np.mean(np.asarray(s_hi) - np.asarray(s_lo)))
         counts[b] = n
 
-    accumulated = np.cumsum(local_effects)
-    # Center so the average effect over the data is zero (standard ALE convention).
+    accumulated = np.concatenate(([0.0], np.cumsum(local_effects)))
+    # Weight the right edges by bin counts, then shift every edge together.
     total = counts.sum()
     if total > 0:
-        mean_effect = np.sum((accumulated * counts)) / total
+        mean_effect = np.sum(accumulated[1:] * counts) / total
         accumulated = accumulated - mean_effect
 
     return ALEResult(
         feature=feature,
         bin_edges=[float(e) for e in edges],
-        ale=[0.0] + [float(a) for a in accumulated],
+        ale=accumulated.tolist(),
     )
